@@ -55,12 +55,6 @@ export async function PanelDerecho() {
               >
                 + Nueva nota
               </Link>
-              <Link
-                href="/notas"
-                className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-center text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-              >
-                Ver todas
-              </Link>
             </div>
           </div>
         )}
