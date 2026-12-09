@@ -1,27 +1,29 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { obtenerNota } from "@/lib/notas";
-import { obtenerUsuarioActual } from "@/lib/usuario";
+import { obtenerSesion } from "@/lib/auth";
 
 async function Detalle({
   params,
 }: {
   params: PageProps<"/notas/[id]">["params"];
 }) {
+  const sesion = await obtenerSesion();
+  if (!sesion) redirect("/notas");
+
   const { id } = await params;
-  const usuarioId = await obtenerUsuarioActual();
-  const nota = await obtenerNota(Number(id), usuarioId);
+  const nota = await obtenerNota(Number(id), sesion.id);
 
   if (!nota) {
     notFound();
   }
 
   return (
-    <>
-      <h1 className="text-3xl font-bold">{nota.titulo}</h1>
-      <p className="mt-2 whitespace-pre-wrap">{nota.contenido}</p>
-      <p className="mt-2 text-sm text-zinc-500">
+    <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <h1 className="text-3xl font-bold text-zinc-900">{nota.titulo}</h1>
+      <p className="mt-3 whitespace-pre-wrap text-zinc-700">{nota.contenido}</p>
+      <p className="mt-4 text-sm text-zinc-500">
         {nota.creadaEn.toLocaleDateString("es-MX", {
           day: "numeric",
           month: "long",
@@ -36,31 +38,31 @@ async function Detalle({
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
           href={`/notas/${nota.id}/editar`}
-          className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+          className="btn-accent rounded-xl px-4 py-2 text-sm font-medium text-white"
         >
           Editar
         </Link>
         <Link
           href={`/notas/${nota.id}/borrar`}
-          className="rounded border border-red-500 px-4 py-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950"
+          className="rounded-xl border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
         >
           Borrar
         </Link>
         <Link
           href="/notas"
-          className="rounded border px-4 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          className="rounded-xl border border-zinc-200 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
         >
           Volver
         </Link>
       </div>
-    </>
+    </div>
   );
 }
 
 export default function NotaPage({ params }: PageProps<"/notas/[id]">) {
   return (
     <main className="break-words p-4 md:p-8">
-      <Suspense fallback={<p>Cargando nota...</p>}>
+      <Suspense fallback={<p className="text-zinc-500">Cargando nota...</p>}>
         <Detalle params={params} />
       </Suspense>
     </main>

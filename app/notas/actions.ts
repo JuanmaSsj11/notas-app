@@ -1,11 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { actualizarNota, borrarNota, crearNota } from "@/lib/notas";
-import { obtenerUsuarioActual, USUARIOS_VALIDOS } from "@/lib/usuario";
+import { obtenerSesion } from "@/lib/auth";
 
 export type EstadoFormulario = {
   error: string | null;
@@ -18,19 +17,6 @@ const esquemaNota = z.object({
   contenido: z.string().trim().min(1, "El contenido es obligatorio"),
 });
 
-export async function cambiarUsuarioAction(formData: FormData) {
-  const usuario = formData.get("usuario");
-  if (
-    typeof usuario !== "string" ||
-    !USUARIOS_VALIDOS.includes(usuario as (typeof USUARIOS_VALIDOS)[number])
-  ) {
-    throw new Error("Usuario inválido");
-  }
-  const cookieStore = await cookies();
-  cookieStore.set("usuario_id", usuario, { path: "/" });
-  revalidatePath("/", "layout");
-}
-
 function parsearCoordenada(valor: FormDataEntryValue | null): number | null {
   if (typeof valor !== "string" || valor.trim() === "") return null;
   const num = Number(valor);
@@ -41,6 +27,9 @@ export async function crearNotaAction(
   _estado: EstadoFormulario,
   formData: FormData,
 ): Promise<EstadoFormulario> {
+  const sesion = await obtenerSesion();
+  if (!sesion) redirect("/notas");
+
   const titulo = String(formData.get("titulo") ?? "");
   const contenido = String(formData.get("contenido") ?? "");
   const resultado = esquemaNota.safeParse({ titulo, contenido });
@@ -53,8 +42,12 @@ export async function crearNotaAction(
   }
   const latitud = parsearCoordenada(formData.get("latitud"));
   const longitud = parsearCoordenada(formData.get("longitud"));
-  const usuarioId = await obtenerUsuarioActual();
-  await crearNota({ ...resultado.data, usuarioId, latitud, longitud });
+  await crearNota({
+    ...resultado.data,
+    usuarioId: sesion.id,
+    latitud,
+    longitud,
+  });
   revalidatePath("/notas");
   redirect("/notas");
 }
@@ -64,9 +57,10 @@ export async function editarNotaAction(
   _estado: EstadoFormulario,
   formData: FormData,
 ): Promise<EstadoFormulario> {
-  if (!Number.isInteger(id)) {
-    throw new Error("ID inválido");
-  }
+  const sesion = await obtenerSesion();
+  if (!sesion) redirect("/notas");
+  if (!Number.isInteger(id)) throw new Error("ID inválido");
+
   const titulo = String(formData.get("titulo") ?? "");
   const contenido = String(formData.get("contenido") ?? "");
   const resultado = esquemaNota.safeParse({ titulo, contenido });
@@ -79,19 +73,22 @@ export async function editarNotaAction(
   }
   const latitud = parsearCoordenada(formData.get("latitud"));
   const longitud = parsearCoordenada(formData.get("longitud"));
-  const usuarioId = await obtenerUsuarioActual();
-  await actualizarNota(id, usuarioId, { ...resultado.data, latitud, longitud });
+  await actualizarNota(id, sesion.id, {
+    ...resultado.data,
+    latitud,
+    longitud,
+  });
   revalidatePath("/notas");
   revalidatePath(`/notas/${id}`);
   redirect(`/notas/${id}`);
 }
 
 export async function borrarNotaAction(id: number) {
-  if (!Number.isInteger(id)) {
-    throw new Error("ID inválido");
-  }
-  const usuarioId = await obtenerUsuarioActual();
-  await borrarNota(id, usuarioId);
+  const sesion = await obtenerSesion();
+  if (!sesion) redirect("/notas");
+  if (!Number.isInteger(id)) throw new Error("ID inválido");
+
+  await borrarNota(id, sesion.id);
   revalidatePath("/notas");
   redirect("/notas");
 }

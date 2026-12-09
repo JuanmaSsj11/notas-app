@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { obtenerNota } from "@/lib/notas";
-import { obtenerUsuarioActual } from "@/lib/usuario";
+import { obtenerSesion } from "@/lib/auth";
 import { FormularioEditarNota } from "@/components/FormularioEditarNota";
 
 async function ContenedorEditar({
@@ -9,9 +9,11 @@ async function ContenedorEditar({
 }: {
   params: PageProps<"/notas/[id]/editar">["params"];
 }) {
+  const sesion = await obtenerSesion();
+  if (!sesion) redirect("/notas");
+
   const { id } = await params;
-  const usuarioId = await obtenerUsuarioActual();
-  const nota = await obtenerNota(Number(id), usuarioId);
+  const nota = await obtenerNota(Number(id), sesion.id);
 
   if (!nota) {
     notFound();
@@ -34,8 +36,8 @@ export default function EditarNotaPage({
 }: PageProps<"/notas/[id]/editar">) {
   return (
     <main className="p-4 md:p-8">
-      <h1 className="text-3xl font-bold">Editar nota</h1>
-      <Suspense fallback={<p className="mt-4">Cargando nota...</p>}>
+      <h1 className="text-3xl font-bold text-zinc-900">Editar nota</h1>
+      <Suspense fallback={<p className="mt-4 text-zinc-500">Cargando nota...</p>}>
         <ContenedorEditar params={params} />
       </Suspense>
     </main>

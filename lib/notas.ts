@@ -9,7 +9,7 @@ function escaparLike(texto: string): string {
 }
 
 export async function obtenerNotas(
-  usuarioId: string,
+  usuarioId: number,
   busqueda?: string,
 ): Promise<Nota[]> {
   const termino = busqueda?.trim();
@@ -29,7 +29,7 @@ export async function obtenerNotas(
 
 export async function obtenerNota(
   id: number,
-  usuarioId: string,
+  usuarioId: number,
 ): Promise<Nota | undefined> {
   if (!Number.isInteger(id)) return undefined;
   const [nota] = await db
@@ -42,7 +42,7 @@ export async function obtenerNota(
 export async function crearNota(datos: {
   titulo: string;
   contenido: string;
-  usuarioId: string;
+  usuarioId: number;
   latitud?: number | null;
   longitud?: number | null;
 }) {
@@ -51,7 +51,7 @@ export async function crearNota(datos: {
 
 export async function actualizarNota(
   id: number,
-  usuarioId: string,
+  usuarioId: number,
   datos: {
     titulo: string;
     contenido: string;
@@ -66,7 +66,7 @@ export async function actualizarNota(
     .where(and(eq(notas.id, id), eq(notas.usuarioId, usuarioId)));
 }
 
-export async function borrarNota(id: number, usuarioId: string) {
+export async function borrarNota(id: number, usuarioId: number) {
   if (!Number.isInteger(id)) return;
   await db
     .delete(notas)

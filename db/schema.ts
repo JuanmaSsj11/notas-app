@@ -8,6 +8,14 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
+export const usuarios = pgTable("usuarios", {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  nombre: varchar({ length: 100 }).notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  temaColor: varchar("tema_color", { length: 20 }).notNull().default("azul"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const notas = pgTable("notas", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   titulo: varchar({ length: 255 }).notNull(),
@@ -16,5 +24,7 @@ export const notas = pgTable("notas", {
   archivada: boolean().notNull().default(false),
   latitud: doublePrecision(),
   longitud: doublePrecision(),
-  usuarioId: varchar("usuario_id", { length: 50 }).notNull().default("usuario1"),
+  usuarioId: integer("usuario_id")
+    .notNull()
+    .references(() => usuarios.id, { onDelete: "cascade" }),
 });
